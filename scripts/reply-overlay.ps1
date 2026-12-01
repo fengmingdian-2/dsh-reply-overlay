@@ -164,6 +164,7 @@ $script:DefaultConfig = [ordered]@{
   fgColor    = '#ffffff'
   bossKey    = 'Ctrl+Alt+B'
   showTaskbar = $false
+  historyLimit = 50
 }
 $script:ConfigPath = $ConfigPath
 function Load-Config {
@@ -309,6 +310,7 @@ $box.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', [float]$script:
 $box.ScrollBars = [System.Windows.Forms.RichTextBoxScrollBars]::Vertical
 $box.DetectUrls = $false
 $box.WordWrap = $true
+$box.Add_MouseWheel({ param($s, $e) if ($e.Delta -gt 0) { $state.followLatest = $false } })
 $form.Controls.Add($box)
 
 # 右下角缩放柄：拖动改变便签大小
@@ -355,20 +357,64 @@ $grip.Add_MouseUp({
   Save-Config
 })
 
-$state = @{ lastText = ''; sessionId = ''; timer = $null }
+$state = @{ lastText = ''; sessionId = ''; timer = $null; history = @(); followLatest = $true; historyFile = (Join-Path (Split-Path -Parent $script:ConfigPath) 'history.json') }
 
 function Set-Status([string]$text) {
   $box.Text = $text
 }
 
-function Update-Text([string]$text) {
+function Save-History {
+  try {
+    $limit = [int]$script:Config.historyLimit
+    if ($limit -lt 1) { $limit = 50 }
+    $items = @($state.history | Select-Object -Last $limit)
+    [System.IO.File]::WriteAllText($state.historyFile, (ConvertTo-Json -Depth 5 $items), (New-Object System.Text.UTF8Encoding($false)))
+  } catch { }
+}
+
+function Load-History {
+  try {
+    if (-not (Test-Path $state.historyFile)) { return }
+    $raw = [System.IO.File]::ReadAllText($state.historyFile, [System.Text.Encoding]::UTF8)
+    $arr = @($raw | ConvertFrom-Json)
+    if ($arr.Count -gt 0) { $state.history = @($arr) }
+  } catch { }
+}
+
+function Render-History {
+  $limit = [int]$script:Config.historyLimit
+  if ($limit -lt 1) { $limit = 50 }
+  $items = @($state.history | Select-Object -Last $limit)
+  if ($items.Count -eq 0) { return }
+  $oldIndex = 0
+  if ($box.TextLength -gt 0) {
+    try { $oldIndex = $box.GetCharIndexFromPosition((New-Object System.Drawing.Point(1, 1))) } catch { $oldIndex = 0 }
+  }
+  $parts = @()
+  foreach ($it in $items) { $parts += ("[{0}]`n{1}" -f $it.time, $it.text) }
+  $box.Text = ($parts -join "`n`n──────────`n`n")
+  if ($state.followLatest) {
+    $box.SelectionStart = $box.TextLength
+    $box.ScrollToCaret()
+  } elseif ($oldIndex -gt 0 -and $oldIndex -lt $box.TextLength) {
+    $box.Select($oldIndex, 0)
+    $box.ScrollToCaret()
+  }
+}
+
+function Add-Reply([string]$text) {
   if (-not $text) { return }
   if ($text -eq $state.lastText) { return }
   $state.lastText = $text
-  $box.Text = $text
-  $box.SelectionStart = $box.TextLength
-  $box.ScrollToCaret()
+  $state.history += [pscustomobject]@{ time = (Get-Date -Format 'HH:mm'); text = $text }
+  $limit = [int]$script:Config.historyLimit
+  if ($limit -lt 1) { $limit = 50 }
+  if ($state.history.Count -gt $limit) { $state.history = @($state.history | Select-Object -Last $limit) }
+  Save-History
+  Render-History
 }
+
+Load-History
 
 function Poll-Once {
   try {
@@ -377,7 +423,7 @@ function Poll-Once {
       $form.Text = "DSH 回复 · $($state.sessionId.Substring(0,[Math]::Min(18,$state.sessionId.Length)))"
     }
     $text = Get-LatestReplyText $state.sessionId
-    if ($text) { Update-Text $text }
+    if ($text) { Add-Reply $text }
   } catch {
     Set-Status ("等待 DSH…`n" + [string]$_.Exception.Message)
   }
@@ -416,12 +462,18 @@ $itemSession.Add_Click({
     $script:Config.sessionId = [string]$chosen.sessionId
     $state.sessionId = $script:Config.sessionId
     $state.lastText = ''
+    $state.history = @()
+    Save-History
     Save-Config
     Set-Status "已切换会话：$($chosen.sessionId)"
   }
 })
 $itemRefresh = New-Object System.Windows.Forms.ToolStripMenuItem '刷新'
 $itemRefresh.Add_Click({ $state.lastText = ''; Poll-Once })
+$itemFollow = New-Object System.Windows.Forms.ToolStripMenuItem '继续跟随最新（滚到底部）'
+$itemFollow.Add_Click({ $state.followLatest = $true; Render-History })
+$itemClearHistory = New-Object System.Windows.Forms.ToolStripMenuItem '清空历史'
+$itemClearHistory.Add_Click({ $state.history = @(); $state.lastText = ''; Save-History; $box.Text = '等待 DSH 回复…' })
 $itemThrough = New-Object System.Windows.Forms.ToolStripMenuItem '点击穿透（不挡鼠标）'
 $itemThrough.CheckOnClick = $true
 $itemThrough.Checked = [bool]$script:Config.clickThrough
@@ -444,7 +496,7 @@ $itemConfig = New-Object System.Windows.Forms.ToolStripMenuItem '打开配置文
 $itemConfig.Add_Click({ Start-Process notepad.exe $script:ConfigPath })
 $itemQuit = New-Object System.Windows.Forms.ToolStripMenuItem '退出'
 $itemQuit.Add_Click({ $form.Close() })
-foreach ($i in @($itemSession, $itemRefresh, $itemThrough, $opacityMenu, $fontMenu, $itemConfig)) { [void]$menu.Items.Add($i) }
+foreach ($i in @($itemSession, $itemRefresh, $itemFollow, $itemClearHistory, $itemThrough, $opacityMenu, $fontMenu, $itemConfig)) { [void]$menu.Items.Add($i) }
 [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
 [void]$menu.Items.Add($itemQuit)
 $form.ContextMenuStrip = $menu
