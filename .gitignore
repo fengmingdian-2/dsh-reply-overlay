@@ -1,0 +1,4 @@
+*.png
+*.zip
+*.tgz
+node_modules/
