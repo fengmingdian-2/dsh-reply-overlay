@@ -56,3 +56,14 @@ MIT
 
 在 DSH 输入框输入 **`/overlay`** 回车 = **调出回复便签**（重新显示/重新拉起窗口，不会截任何东西）。
 便签被老板键隐藏、或你想重新摆位置时，用这个最快。
+
+## 没有安装 Git 的机器怎么装
+
+用 Gitee Release 里的 tgz 文件安装（不需要 git）：
+
+```powershell
+Invoke-WebRequest -Uri "https://gitee.com/fengmingdian/dsh-screen-answer/releases/download/v0.4.4/dsh-screen-answer-0.4.4.tgz" -OutFile "$env:TEMP\sa.tgz"
+dsh plugin --profile web add "file:$env:TEMP\sa.tgz"
+```
+
+更新时先 `dsh plugin --profile web remove dsh-screen-answer` 再按上面装一次，重启 DSH。
