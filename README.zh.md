@@ -7,7 +7,7 @@ DSH 插件：把某个会话里**最新一条助手回复的文字**，显示在
 - 不抢焦点：窗口带 `WS_EX_NOACTIVATE`，点它不会切走当前应用
 - 自动跟随最新会话，每约 1.5 秒刷新
 - **保留历史回复**：新回复会追加到便签里，向上滚动可回看之前的回复；上滚时暂停自动跟随，右键「继续跟随最新」恢复；历史保存在 `$DSH_HOME/reply-overlay/history.json`（默认保留 50 条）
-- 老板键 `Ctrl+Alt+B`：一键隐藏/显示
+- 老板键 `Ctrl+Alt+R`：一键隐藏/显示；右键「老板键」可在 Ctrl+Alt+Q/W/E/R/A/S/D/F/Z/X/C/V 之间切换
 - 透明度可低至 5%（菜单里 5%/10%/15%/20%/30%/45%/60%/75%）
 - 拖动**右下角缩放柄**可自由改变便签大小
 - 右下角托盘图标：双击 = 显示便签并关闭「点击穿透」；**右键 = 与便签右键相同的完整菜单**（选择会话/刷新/点击穿透/透明度/字号/配置/退出）
@@ -37,7 +37,7 @@ dsh plugin --profile web add "link:E:\DSharnsee\dsh-reply-overlay"
 | `width` / `height` | 窗口尺寸 |
 | `x` / `y` | 位置（-1 = 自动右上角） |
 | `fontSize` | 字号 |
-| `bossKey` | 隐藏/显示热键，默认 `Ctrl+Alt+B` |
+| `bossKey` | 隐藏/显示热键，默认 `Ctrl+Alt+R` |
 | `showTaskbar` | 是否显示任务栏按钮（默认 false） |
 | `clickThrough` | 点击穿透（用托盘图标恢复） |
 | `bgColor` / `fgColor` | 背景/文字颜色 |

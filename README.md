@@ -6,7 +6,7 @@ A DSH plugin that shows the **latest assistant reply** of a Session in a
 - No browser involved — it is a plain desktop window, nothing extra appears in the Web UI
 - Never steals focus (`WS_EX_NOACTIVATE`), so your current app keeps focus
 - Auto-follows the latest Session; refreshes every ~1.5 s
-- Boss key `Ctrl+Alt+B` hides/shows the note
+- Boss key `Ctrl+Alt+R` hides/shows the note
 - Tray icon: double-click to show and disable click-through
 - The plugin starts the note with DSH and stops it when the plugin is disabled
 
@@ -36,7 +36,7 @@ Then restart/enable the `reply-overlay` row if needed.
 | `width` / `height` | window size |
 | `x` / `y` | position (-1 = auto, top-right) |
 | `fontSize` | font size |
-| `bossKey` | hide/show hotkey, default `Ctrl+Alt+B` |
+| `bossKey` | hide/show hotkey, default `Ctrl+Alt+R` |
 | `showTaskbar` | show a taskbar button (default false) |
 | `clickThrough` | mouse click-through (recover via tray icon) |
 | `bgColor` / `fgColor` | colors |

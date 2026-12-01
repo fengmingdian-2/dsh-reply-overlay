@@ -162,7 +162,7 @@ $script:DefaultConfig = [ordered]@{
   clickThrough = $false
   bgColor    = '#141414'
   fgColor    = '#ffffff'
-  bossKey    = 'Ctrl+Alt+B'
+  bossKey    = 'Ctrl+Alt+R'
   showTaskbar = $false
   historyLimit = 50
 }
@@ -478,6 +478,13 @@ $itemFollow = New-Object System.Windows.Forms.ToolStripMenuItem '继续跟随最
 $itemFollow.Add_Click({ $state.followLatest = $true; Render-History })
 $itemClearHistory = New-Object System.Windows.Forms.ToolStripMenuItem '清空历史'
 $itemClearHistory.Add_Click({ $state.history = @(); $state.lastText = ''; Save-History; $box.Text = '等待 DSH 回复…' })
+$bossMenu = New-Object System.Windows.Forms.ToolStripMenuItem '老板键'
+foreach ($k in @('Q','W','E','R','A','S','D','F','Z','X','C','V')) {
+  $it = New-Object System.Windows.Forms.ToolStripMenuItem ("Ctrl+Alt+$k")
+  $it.Tag = $k
+  $it.Add_Click({ param($s, $e) Set-BossKey ('Ctrl+Alt+' + [string]$s.Tag) })
+  [void]$bossMenu.DropDownItems.Add($it)
+}
 $itemThrough = New-Object System.Windows.Forms.ToolStripMenuItem '点击穿透（不挡鼠标）'
 $itemThrough.CheckOnClick = $true
 $itemThrough.Checked = [bool]$script:Config.clickThrough
@@ -500,11 +507,21 @@ $itemConfig = New-Object System.Windows.Forms.ToolStripMenuItem '打开配置文
 $itemConfig.Add_Click({ Start-Process notepad.exe $script:ConfigPath })
 $itemQuit = New-Object System.Windows.Forms.ToolStripMenuItem '退出'
 $itemQuit.Add_Click({ $form.Close() })
-foreach ($i in @($itemSession, $itemRefresh, $itemFollow, $itemClearHistory, $itemThrough, $opacityMenu, $fontMenu, $itemConfig)) { [void]$menu.Items.Add($i) }
+foreach ($i in @($itemSession, $itemRefresh, $itemFollow, $itemClearHistory, $bossMenu, $itemThrough, $opacityMenu, $fontMenu, $itemConfig)) { [void]$menu.Items.Add($i) }
 [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
 [void]$menu.Items.Add($itemQuit)
 $form.ContextMenuStrip = $menu
 $header.ContextMenuStrip = $menu
+
+function Set-BossKey([string]$text) {
+  $script:Config.bossKey = $text
+  Save-Config
+  $mods = [uint32]0
+  $vk = [uint32]0
+  $mods = ConvertTo-HotkeyMods $text ([ref]$vk)
+  $ok = $form.RegisterBossHotkey($mods, $vk)
+  if ($ok) { Set-Status "老板键：$text" } else { Set-Status "老板键注册失败（可能被占用）：$text" }
+}
 
 function Set-ClickThroughState([bool]$on) {
   $form.SetClickThrough($on)
