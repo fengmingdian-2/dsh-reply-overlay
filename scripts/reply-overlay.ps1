@@ -462,21 +462,8 @@ function Set-ClickThroughState([bool]$on) {
 $script:Tray = New-Object System.Windows.Forms.NotifyIcon
 $script:Tray.Icon = [System.Drawing.SystemIcons]::Application
 $script:Tray.Text = 'DSH 回复便签（双击显示 / 右键菜单）'
-$trayMenu = New-Object System.Windows.Forms.ContextMenuStrip
-$trayShow = New-Object System.Windows.Forms.ToolStripMenuItem '显示/隐藏便签'
-$trayShow.Add_Click({ $form.Visible = -not $form.Visible })
-$trayThrough = New-Object System.Windows.Forms.ToolStripMenuItem '点击穿透（不挡鼠标）'
-$trayThrough.CheckOnClick = $true
-$trayThrough.Checked = [bool]$script:Config.clickThrough
-$trayThrough.Add_Click({ Set-ClickThroughState $trayThrough.Checked })
-$trayConfig = New-Object System.Windows.Forms.ToolStripMenuItem '打开配置文件'
-$trayConfig.Add_Click({ Start-Process notepad.exe $script:ConfigPath })
-$trayQuit = New-Object System.Windows.Forms.ToolStripMenuItem '退出'
-$trayQuit.Add_Click({ $form.Close() })
-foreach ($i in @($trayShow, $trayThrough, $trayConfig)) { [void]$trayMenu.Items.Add($i) }
-[void]$trayMenu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
-[void]$trayMenu.Items.Add($trayQuit)
-$script:Tray.ContextMenuStrip = $trayMenu
+# 托盘右键使用与便签右键完全相同的菜单（同一份菜单对象）
+$script:Tray.ContextMenuStrip = $menu
 $script:Tray.Add_DoubleClick({
   $form.Visible = $true
   if ($script:Config.clickThrough) { Set-ClickThroughState $false }
