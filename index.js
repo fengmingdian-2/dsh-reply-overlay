@@ -82,7 +82,7 @@ export function apply(ctx, rowConfig) {
   ensureConfig(configPath, rowConfig)
   log(`data directory: ${dataDir}`)
 
-  ctx.inject(['webServer'], (child) => {
+  ctx.inject(['webServer', 'commands'], (child) => {
     let helper = null
     const disposers = []
 
@@ -124,6 +124,28 @@ export function apply(ctx, rowConfig) {
     } else {
       log('overlay is Windows-only; no sticky note is shown')
     }
+
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+    // /overlay：调出（或重新拉起）便签窗口
+    disposers.push(child.commands.register({
+      name: 'overlay',
+      description: '调出回复便签：显示/重新拉起桌面悬浮便签',
+      handler: async () => {
+        try {
+          if (process.platform !== 'win32') return { kind: 'error', text: '回复便签仅支持 Windows' }
+          if (helper) {
+            stopHelper(helper)
+            helper = null
+            await sleep(250)
+          }
+          helper = startHelper()
+          return { kind: 'success', text: '已调出回复便签' }
+        } catch (error) {
+          return { kind: 'error', text: String((error && error.message) || error) }
+        }
+      },
+    }))
 
     disposers.push(child.webServer.register({
       kind: 'exact',

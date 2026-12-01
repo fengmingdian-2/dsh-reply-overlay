@@ -50,3 +50,8 @@ Then restart/enable the `reply-overlay` row if needed.
 ## License
 
 MIT
+
+
+## Slash command
+
+Type **`/overlay`** in the DSH composer and press Enter to **summon the sticky note** (show / restart the window; nothing is captured).

@@ -48,3 +48,9 @@ dsh plugin --profile web add "link:E:\DSharnsee\dsh-reply-overlay"
 ## 许可
 
 MIT
+
+
+## 斜杠命令
+
+在 DSH 输入框输入 **`/overlay`** 回车 = **调出回复便签**（重新显示/重新拉起窗口，不会截任何东西）。
+便签被老板键隐藏、或你想重新摆位置时，用这个最快。
