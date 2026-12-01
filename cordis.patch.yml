@@ -1,0 +1,7 @@
+# Bundle layer: insert this plugin's Host row into the profile tree.
+# Runtime display settings live in $DSH_HOME/reply-overlay/config.json so an
+# upgrade of this package never overwrites them.
+- insert:
+    - id: reply-overlay
+      name: 'dsh-reply-overlay'
+      config: {}

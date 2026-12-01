@@ -1,0 +1,155 @@
+/**
+ * dsh-reply-overlay — Host half.
+ *
+ * Spawns the Windows sticky-note helper that displays the latest assistant
+ * reply of a DSH Session in a transparent, always-on-top, focus-free window.
+ * The helper polls the local DSH RPC itself; this plugin owns its lifecycle:
+ * start on activation, stop on dispose.
+ */
+
+import { spawn } from 'node:child_process'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+/** Cordis plugin name. */
+export const name = 'reply-overlay'
+
+/** No hard service dependency until the injection below. */
+export const inject = []
+
+const PACKAGE_DIR = dirname(fileURLToPath(import.meta.url))
+const OVERLAY_SCRIPT = join(PACKAGE_DIR, 'scripts', 'reply-overlay.ps1')
+
+/** Read-only diagnostics route. */
+export const STATUS_ROUTE = '/plugins/dsh-reply-overlay/status'
+
+const DEFAULTS = {
+  sessionId: '',
+  pollMs: 1500,
+  opacity: 0.45,
+  width: 430,
+  height: 280,
+  x: -1,
+  y: -1,
+  fontSize: 10,
+  topMost: true,
+  clickThrough: false,
+  bgColor: '#141414',
+  fgColor: '#ffffff',
+  bossKey: 'Ctrl+Alt+B',
+  showTaskbar: false,
+}
+
+function resolveDataDir() {
+  const home = process.env.DSH_HOME && process.env.DSH_HOME.trim() ? process.env.DSH_HOME : join(homedir(), '.dsh')
+  return join(home, 'reply-overlay')
+}
+
+/** First run only: write default config so the helper has a stable file to read. */
+function ensureConfig(configPath, rowConfig) {
+  if (existsSync(configPath)) return
+  const cfg = { ...DEFAULTS, ...(rowConfig || {}) }
+  writeFileSync(configPath, JSON.stringify(cfg, null, 2))
+}
+
+/**
+ * Plugin entry.
+ * @param {object} ctx Cordis context.
+ * @param {object} [rowConfig] Configuration from the profile row.
+ */
+export function apply(ctx, rowConfig) {
+  const logger = (() => {
+    try {
+      return typeof ctx.logger === 'function' ? ctx.logger(name) : null
+    } catch {
+      return null
+    }
+  })()
+  const log = (message) => {
+    try {
+      if (logger && typeof logger.info === 'function') logger.info(message)
+      else if (logger && typeof logger.debug === 'function') logger.debug(message)
+    } catch {
+      /* logging must never break the plugin */
+    }
+  }
+
+  const dataDir = resolveDataDir()
+  mkdirSync(dataDir, { recursive: true })
+  const configPath = join(dataDir, 'config.json')
+  ensureConfig(configPath, rowConfig)
+  log(`data directory: ${dataDir}`)
+
+  ctx.inject(['webServer'], (child) => {
+    let helper = null
+    const disposers = []
+
+    const stopHelper = (proc) => {
+      try {
+        if (proc && !proc.killed) proc.kill()
+      } catch {
+        /* best effort */
+      }
+    }
+
+    const startHelper = () => {
+      const origin = child.webServer.getOrigin()
+      const proc = spawn('powershell.exe', [
+        '-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass',
+        '-File', OVERLAY_SCRIPT,
+        '-ConfigPath', configPath,
+        '-ParentPid', String(process.pid),
+      ], {
+        windowsHide: true,
+        stdio: 'ignore',
+        env: { ...process.env, DSH_WEB_URL: origin },
+      })
+      proc.on('error', (error) => log(`overlay spawn failed: ${String((error && error.message) || error)}`))
+      proc.on('exit', (code) => {
+        log(`overlay exited with ${code}`)
+        if (helper === proc) helper = null
+      })
+      log(`overlay started (pid ${proc.pid}) -> ${origin}`)
+      return proc
+    }
+
+    if (process.platform === 'win32') {
+      try {
+        helper = startHelper()
+      } catch (error) {
+        log(`overlay unavailable: ${String((error && error.message) || error)}`)
+      }
+    } else {
+      log('overlay is Windows-only; no sticky note is shown')
+    }
+
+    disposers.push(child.webServer.register({
+      kind: 'exact',
+      path: STATUS_ROUTE,
+      handler: (_req, res) => {
+        res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+        res.end(JSON.stringify({
+          ok: true,
+          helperPid: helper ? helper.pid : null,
+          configPath,
+          enabled: !!helper,
+        }))
+      },
+    }))
+
+    return () => {
+      stopHelper(helper)
+      helper = null
+      for (const dispose of disposers.reverse()) {
+        try {
+          dispose()
+        } catch {
+          /* dispose must not throw */
+        }
+      }
+      log('overlay stopped')
+    }
+  })
+}

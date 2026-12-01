@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "回复悬浮便签",
+    "description": "把 DSH 会话里最新一条助手回复的文字，显示在一个无边框、半透明、置顶、不抢焦点的桌面便签窗口里（不经过浏览器）。便签由插件随 DSH 自动启动和关闭；显示设置（透明度/字号/位置/老板键）在 $DSH_HOME/reply-overlay/config.json 里改。仅 Windows。"
+  }
+}

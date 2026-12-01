@@ -1,0 +1,50 @@
+# dsh-reply-overlay
+
+DSH 插件：把某个会话里**最新一条助手回复的文字**，显示在 Windows 桌面上的
+**无边框、半透明、置顶、不抢焦点**的便签窗口里。
+
+- 不经过浏览器：纯桌面窗口，Web UI 里不会多出任何元素
+- 不抢焦点：窗口带 `WS_EX_NOACTIVATE`，点它不会切走当前应用
+- 自动跟随最新会话，每约 1.5 秒刷新
+- 老板键 `Ctrl+Alt+B`：一键隐藏/显示
+- 右下角托盘图标：双击 = 显示便签并关闭「点击穿透」
+- 插件随 DSH 启动便签，禁用插件时自动关闭
+
+## 安装
+
+```
+dsh plugin --profile web add "git+https://gitee.com/fengmingdian/dsh-reply-overlay.git#<commit>"
+```
+
+或本地安装：
+
+```
+dsh plugin --profile web add "link:E:\DSharnsee\dsh-reply-overlay"
+```
+
+## 配置
+
+`$DSH_HOME/reply-overlay/config.json`（首次运行自动生成）：
+
+| 字段 | 说明 |
+| --- | --- |
+| `sessionId` | 跟随的会话；留空 = 最新会话 |
+| `pollMs` | 轮询间隔，默认 1500 毫秒 |
+| `opacity` | 窗口透明度 0~1 |
+| `width` / `height` | 窗口尺寸 |
+| `x` / `y` | 位置（-1 = 自动右上角） |
+| `fontSize` | 字号 |
+| `bossKey` | 隐藏/显示热键，默认 `Ctrl+Alt+B` |
+| `showTaskbar` | 是否显示任务栏按钮（默认 false） |
+| `clickThrough` | 点击穿透（用托盘图标恢复） |
+| `bgColor` / `fgColor` | 背景/文字颜色 |
+
+## 说明
+
+- 仅 Windows；依赖系统自带的 Windows PowerShell 5.1
+- DSH 宿主进程退出后，便签会自动退出
+- 诊断接口：`GET /plugins/dsh-reply-overlay/status`
+
+## 许可
+
+MIT

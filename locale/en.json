@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Reply overlay",
+    "description": "Shows the latest assistant reply of a DSH Session in a borderless, semi-transparent, always-on-top desktop sticky note that never takes focus (no browser involved). The plugin starts and stops the note together with DSH; display settings (opacity, font size, position, boss key) live in $DSH_HOME/reply-overlay/config.json. Windows only."
+  }
+}
