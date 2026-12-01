@@ -7,8 +7,7 @@
 # 运行：powershell -NoProfile -STA -ExecutionPolicy Bypass -File .\reply-overlay.ps1
 param(
   [string]$ConfigPath = '',
-  [switch]$Probe,
-  [int]$ParentPid = 0
+  [switch]$Probe
 )
 $ErrorActionPreference = 'Stop'
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
@@ -312,6 +311,50 @@ $box.DetectUrls = $false
 $box.WordWrap = $true
 $form.Controls.Add($box)
 
+# 右下角缩放柄：拖动改变便签大小
+$grip = New-Object System.Windows.Forms.Panel
+$grip.Size = New-Object System.Drawing.Size(12, 12)
+$grip.BackColor = [System.Drawing.Color]::FromArgb(70, 70, 70)
+$grip.Cursor = [System.Windows.Forms.Cursors]::SizeNWSE
+$form.Controls.Add($grip)
+
+function Update-Layout([int]$w, [int]$h) {
+  $form.ClientSize = New-Object System.Drawing.Size($w, $h)
+  $header.Width = $w
+  $box.Bounds = New-Object System.Drawing.Rectangle(8, 20, ($w - 16), ($h - 26))
+  $grip.Location = New-Object System.Drawing.Point(($w - 14), ($h - 14))
+}
+Update-Layout $width $height
+
+$script:GripDragging = $false
+$script:GripStart = $null
+$script:GripSize = $null
+$grip.Add_MouseDown({
+  param($s, $e)
+  if ($e.Button -eq [System.Windows.Forms.MouseButtons]::Left) {
+    $script:GripDragging = $true
+    $script:GripStart = [System.Windows.Forms.Cursor]::Position
+    $script:GripSize = $form.ClientSize
+  }
+})
+$grip.Add_MouseMove({
+  param($s, $e)
+  if (-not $script:GripDragging) { return }
+  $cur = [System.Windows.Forms.Cursor]::Position
+  $dx = $cur.X - $script:GripStart.X
+  $dy = $cur.Y - $script:GripStart.Y
+  $max = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+  $w = [Math]::Min([int]$max.Width, [Math]::Max(180, [int]$script:GripSize.Width + $dx))
+  $h = [Math]::Min([int]$max.Height, [Math]::Max(120, [int]$script:GripSize.Height + $dy))
+  Update-Layout $w $h
+})
+$grip.Add_MouseUp({
+  $script:GripDragging = $false
+  $script:Config.width = $form.ClientSize.Width
+  $script:Config.height = $form.ClientSize.Height
+  Save-Config
+})
+
 $state = @{ lastText = ''; sessionId = ''; timer = $null }
 
 function Set-Status([string]$text) {
@@ -328,10 +371,6 @@ function Update-Text([string]$text) {
 }
 
 function Poll-Once {
-  if ($script:ParentPid -gt 0) {
-    try { $null = [System.Diagnostics.Process]::GetProcessById($script:ParentPid) }
-    catch { try { $form.Close() } catch { }; return }
-  }
   try {
     if (-not $state.sessionId) {
       $state.sessionId = Resolve-SessionId ([string]$script:Config.sessionId)
@@ -388,7 +427,7 @@ $itemThrough.CheckOnClick = $true
 $itemThrough.Checked = [bool]$script:Config.clickThrough
 $itemThrough.Add_Click({ Set-ClickThroughState $itemThrough.Checked })
 $opacityMenu = New-Object System.Windows.Forms.ToolStripMenuItem '透明度'
-foreach ($o in @(0.30, 0.45, 0.60, 0.75)) {
+foreach ($o in @(0.05, 0.10, 0.15, 0.20, 0.30, 0.45, 0.60, 0.75)) {
   $it = New-Object System.Windows.Forms.ToolStripMenuItem ("{0}%" -f [int]($o * 100))
   $it.Tag = $o
   $it.Add_Click({ param($s, $e) $v = [double]$s.Tag; $form.Opacity = $v; $script:Config.opacity = $v; Save-Config })
