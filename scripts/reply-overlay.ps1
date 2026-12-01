@@ -415,6 +415,10 @@ function Add-Reply([string]$text) {
 }
 
 Load-History
+if ($state.history.Count -gt 0) {
+  $state.lastText = [string]$state.history[$state.history.Count - 1].text
+  Render-History
+}
 
 function Poll-Once {
   try {
