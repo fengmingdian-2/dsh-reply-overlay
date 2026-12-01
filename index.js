@@ -8,7 +8,7 @@
  */
 
 import { spawn } from 'node:child_process'
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -21,6 +21,7 @@ export const inject = []
 
 const PACKAGE_DIR = dirname(fileURLToPath(import.meta.url))
 const OVERLAY_SCRIPT = join(PACKAGE_DIR, 'scripts', 'reply-overlay.ps1')
+const PACKAGE_VERSION = (() => { try { return JSON.parse(readFileSync(join(PACKAGE_DIR, 'package.json'), 'utf8')).version } catch { return 'unknown' } })()
 
 /** Read-only diagnostics route. */
 export const STATUS_ROUTE = '/plugins/dsh-reply-overlay/status'
@@ -155,6 +156,7 @@ export function apply(ctx, rowConfig) {
         res.end(JSON.stringify({
           ok: true,
           helperPid: helper ? helper.pid : null,
+          version: PACKAGE_VERSION,
           configPath,
           enabled: !!helper,
         }))
