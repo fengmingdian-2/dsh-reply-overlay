@@ -475,7 +475,7 @@ $itemSession.Add_Click({
 $itemRefresh = New-Object System.Windows.Forms.ToolStripMenuItem '刷新'
 $itemRefresh.Add_Click({ $state.lastText = ''; Poll-Once })
 $itemShowNote = New-Object System.Windows.Forms.ToolStripMenuItem '显示便签'
-$itemShowNote.Add_Click({ $form.Visible = $true; $form.Activate() })
+$itemShowNote.Add_Click({ $form.Visible = $true })
 $itemHideNote = New-Object System.Windows.Forms.ToolStripMenuItem '隐藏便签（老板键/托盘恢复）'
 $itemHideNote.Add_Click({ $form.Visible = $false })
 $itemFollow = New-Object System.Windows.Forms.ToolStripMenuItem '继续跟随最新（滚到底部）'
