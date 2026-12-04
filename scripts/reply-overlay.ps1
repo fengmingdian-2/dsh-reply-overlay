@@ -474,6 +474,10 @@ $itemSession.Add_Click({
 })
 $itemRefresh = New-Object System.Windows.Forms.ToolStripMenuItem '刷新'
 $itemRefresh.Add_Click({ $state.lastText = ''; Poll-Once })
+$itemShowNote = New-Object System.Windows.Forms.ToolStripMenuItem '显示便签'
+$itemShowNote.Add_Click({ $form.Visible = $true; $form.Activate() })
+$itemHideNote = New-Object System.Windows.Forms.ToolStripMenuItem '隐藏便签（老板键/托盘恢复）'
+$itemHideNote.Add_Click({ $form.Visible = $false })
 $itemFollow = New-Object System.Windows.Forms.ToolStripMenuItem '继续跟随最新（滚到底部）'
 $itemFollow.Add_Click({ $state.followLatest = $true; Render-History })
 $itemClearHistory = New-Object System.Windows.Forms.ToolStripMenuItem '清空历史'
@@ -507,7 +511,7 @@ $itemConfig = New-Object System.Windows.Forms.ToolStripMenuItem '打开配置文
 $itemConfig.Add_Click({ Start-Process notepad.exe $script:ConfigPath })
 $itemQuit = New-Object System.Windows.Forms.ToolStripMenuItem '退出'
 $itemQuit.Add_Click({ $form.Close() })
-foreach ($i in @($itemSession, $itemRefresh, $itemFollow, $itemClearHistory, $bossMenu, $itemThrough, $opacityMenu, $fontMenu, $itemConfig)) { [void]$menu.Items.Add($i) }
+foreach ($i in @($itemSession, $itemRefresh, $itemShowNote, $itemHideNote, $itemFollow, $itemClearHistory, $bossMenu, $itemThrough, $opacityMenu, $fontMenu, $itemConfig)) { [void]$menu.Items.Add($i) }
 [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
 [void]$menu.Items.Add($itemQuit)
 $form.ContextMenuStrip = $menu
