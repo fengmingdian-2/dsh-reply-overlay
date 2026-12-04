@@ -368,16 +368,56 @@ function Save-History {
     $limit = [int]$script:Config.historyLimit
     if ($limit -lt 1) { $limit = 50 }
     $items = @($state.history | Select-Object -Last $limit)
-    [System.IO.File]::WriteAllText($state.historyFile, (ConvertTo-Json -Depth 5 $items), (New-Object System.Text.UTF8Encoding($false)))
+    # -InputObject 保证即使只有 1 条也写成 JSON 数组（管道写法会退化成对象）
+    $json = ConvertTo-Json -InputObject @($items) -Depth 10
+    [System.IO.File]::WriteAllText($state.historyFile, $json, (New-Object System.Text.UTF8Encoding($false)))
   } catch { }
+}
+
+# 把历史 JSON 节点展开成 [{time,text}]：兼容旧版本 @() 包裹造成的一层层数组/{"value":[...]} 外壳
+function Expand-HistoryNode($node) {
+  $out = New-Object System.Collections.ArrayList
+  $stack = New-Object System.Collections.Stack
+  $stack.Push($node)
+  while ($stack.Count -gt 0) {
+    $cur = $stack.Pop()
+    if ($null -eq $cur) { continue }
+    if ($cur -is [System.Array]) {
+      for ($i = $cur.Count - 1; $i -ge 0; $i--) { $stack.Push($cur[$i]) }
+      continue
+    }
+    $names = @($cur.PSObject.Properties.Name)
+    if (($names -contains 'time') -and ($names -contains 'text')) {
+      $time = [string]$cur.time
+      $text = [string]$cur.text
+      if ($text.Trim().Length -gt 0 -and $text -notmatch '^@\{value=' -and $text -notmatch 'System\.Object\[\]') {
+        [void]$out.Add([pscustomobject]@{ time = $time; text = $text })
+      }
+    } elseif ($names -contains 'value') {
+      $stack.Push($cur.value)
+    }
+  }
+  return @($out)
 }
 
 function Load-History {
   try {
     if (-not (Test-Path $state.historyFile)) { return }
     $raw = [System.IO.File]::ReadAllText($state.historyFile, [System.Text.Encoding]::UTF8)
-    $arr = @($raw | ConvertFrom-Json)
-    if ($arr.Count -gt 0) { $state.history = @($arr) }
+    if ([string]::IsNullOrWhiteSpace($raw)) { return }
+    # PS 5.1 用 -InputObject 才是数组；管道写法会把整个数组包成 1 个元素
+    $data = ConvertFrom-Json -InputObject $raw
+    if ($null -eq $data) { return }
+    $items = @(Expand-HistoryNode $data)
+    # 去重（相邻重复）
+    $clean = New-Object System.Collections.ArrayList
+    $prev = $null
+    foreach ($it in $items) {
+      if ($prev -ne $null -and $it.text -eq $prev) { continue }
+      [void]$clean.Add($it)
+      $prev = $it.text
+    }
+    if ($clean.Count -gt 0) { $state.history = @($clean) }
   } catch { }
 }
 

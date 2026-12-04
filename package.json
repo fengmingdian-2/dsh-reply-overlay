@@ -1,6 +1,6 @@
 {
   "name": "dsh-reply-overlay",
-  "version": "0.1.9",
+  "version": "0.2.0",
   "description": "An always-on-top, semi-transparent desktop sticky note (Windows) that shows the latest assistant reply of a DSH Session. No browser involved, does not steal focus.",
   "type": "module",
   "main": "index.js",
