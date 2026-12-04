@@ -69,3 +69,13 @@ dsh plugin --profile web add "file:$env:TEMP\sa.tgz"
 ```
 
 更新时先 `dsh plugin --profile web remove dsh-screen-answer` 再按上面装一次，重启 DSH。
+
+## 开发注意：.ps1 必须 UTF-8 with BOM
+
+Windows PowerShell 5.1 读「无 BOM 的 UTF-8」会按系统 ANSI 解码，中文注释/字符串乱码，直接解析失败（如 `Unexpected token 'DSH'`）。
+所以 `scripts/*.ps1` 必须是 **UTF-8 BOM**。
+
+- 写文件：`[IO.File]::WriteAllText($p, $text, (New-Object Text.UTF8Encoding($true)))` 或 PS5.1 的 `Set-Content -Encoding UTF8`
+- 校验：`node ensure-bom.mjs --check`（返回非 0 表示有文件缺 BOM）
+- 修复：`node ensure-bom.mjs`
+- `npm pack` 前会自动跑 `prepack` 检查并补 BOM；复制/编辑脚本时不要用会丢 BOM 的工具
