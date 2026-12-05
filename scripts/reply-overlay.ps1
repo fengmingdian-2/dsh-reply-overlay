@@ -357,6 +357,35 @@ $grip.Add_MouseUp({
   Save-Config
 })
 
+
+function Apply-NoteColors {
+  $bg = [System.Drawing.ColorTranslator]::FromHtml([string]$script:Config.bgColor)
+  $fg = [System.Drawing.ColorTranslator]::FromHtml([string]$script:Config.fgColor)
+  $form.BackColor = $bg
+  $box.BackColor = $bg
+  $box.ForeColor = $fg
+  try {
+    $header.BackColor = [System.Drawing.Color]::FromArgb(255, [Math]::Max(0, $bg.R - 20), [Math]::Max(0, $bg.G - 20), [Math]::Max(0, $bg.B - 20))
+    $grip.BackColor = [System.Drawing.Color]::FromArgb(255, [Math]::Min(255, $bg.R + 45), [Math]::Min(255, $bg.G + 45), [Math]::Min(255, $bg.B + 45))
+  } catch { }
+}
+
+function Set-NoteColor([string]$kind, [string]$hex) {
+  if (-not $hex) {
+    $dlg = New-Object System.Windows.Forms.ColorDialog
+    $dlg.FullOpen = $true
+    $current = if ($kind -eq 'bg') { $script:Config.bgColor } else { $script:Config.fgColor }
+    try { $dlg.Color = [System.Drawing.ColorTranslator]::FromHtml([string]$current) } catch { }
+    if ($dlg.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) { return }
+    $hex = '#{0:x2}{1:x2}{2:x2}' -f $dlg.Color.R, $dlg.Color.G, $dlg.Color.B
+  }
+  if ($kind -eq 'bg') { $script:Config.bgColor = $hex } else { $script:Config.fgColor = $hex }
+  Apply-NoteColors
+  Save-Config
+}
+
+Apply-NoteColors
+
 $state = @{ lastText = ''; sessionId = ''; timer = $null; history = @(); followLatest = $true; historyFile = (Join-Path (Split-Path -Parent $script:ConfigPath) 'history.json') }
 
 function Set-Status([string]$text) {
@@ -547,11 +576,34 @@ foreach ($fs in @(10, 11, 12, 14, 16)) {
   $it.Add_Click({ param($s, $e) $v = [int]$s.Tag; $box.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', [float]$v); $script:Config.fontSize = $v; Save-Config })
   [void]$fontMenu.DropDownItems.Add($it)
 }
+$colorMenu = New-Object System.Windows.Forms.ToolStripMenuItem '颜色'
+$bgMenu = New-Object System.Windows.Forms.ToolStripMenuItem '背景色'
+foreach ($c in @(@{ n='深黑'; h='#000000' }, @{ n='深灰'; h='#141414' }, @{ n='墨蓝'; h='#0b1f33' }, @{ n='深紫'; h='#1e1b2e' }, @{ n='暖白'; h='#f5f1e8' }, @{ n='米黄'; h='#fdf6e3' })) {
+  $it = New-Object System.Windows.Forms.ToolStripMenuItem $c.n
+  $it.Tag = $c.h
+  $it.Add_Click({ param($s, $e) Set-NoteColor 'bg' ([string]$s.Tag) })
+  [void]$bgMenu.DropDownItems.Add($it)
+}
+$bgCustom = New-Object System.Windows.Forms.ToolStripMenuItem '自定义…'
+$bgCustom.Add_Click({ Set-NoteColor 'bg' $null })
+[void]$bgMenu.DropDownItems.Add($bgCustom)
+$fgMenu = New-Object System.Windows.Forms.ToolStripMenuItem '文字色'
+foreach ($c in @(@{ n='白'; h='#ffffff' }, @{ n='浅灰'; h='#d8d8d8' }, @{ n='黄'; h='#ffd75e' }, @{ n='绿'; h='#7ee787' }, @{ n='蓝'; h='#79c0ff' }, @{ n='黑'; h='#111111' })) {
+  $it = New-Object System.Windows.Forms.ToolStripMenuItem $c.n
+  $it.Tag = $c.h
+  $it.Add_Click({ param($s, $e) Set-NoteColor 'fg' ([string]$s.Tag) })
+  [void]$fgMenu.DropDownItems.Add($it)
+}
+$fgCustom = New-Object System.Windows.Forms.ToolStripMenuItem '自定义…'
+$fgCustom.Add_Click({ Set-NoteColor 'fg' $null })
+[void]$fgMenu.DropDownItems.Add($fgCustom)
+[void]$colorMenu.DropDownItems.Add($bgMenu)
+[void]$colorMenu.DropDownItems.Add($fgMenu)
 $itemConfig = New-Object System.Windows.Forms.ToolStripMenuItem '打开配置文件'
 $itemConfig.Add_Click({ Start-Process notepad.exe $script:ConfigPath })
 $itemQuit = New-Object System.Windows.Forms.ToolStripMenuItem '退出'
 $itemQuit.Add_Click({ $form.Close() })
-foreach ($i in @($itemSession, $itemRefresh, $itemShowNote, $itemHideNote, $itemFollow, $itemClearHistory, $bossMenu, $itemThrough, $opacityMenu, $fontMenu, $itemConfig)) { [void]$menu.Items.Add($i) }
+foreach ($i in @($itemSession, $itemRefresh, $itemShowNote, $itemHideNote, $itemFollow, $itemClearHistory, $bossMenu, $itemThrough, $opacityMenu, $fontMenu, $colorMenu, $itemConfig)) { [void]$menu.Items.Add($i) }
 [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
 [void]$menu.Items.Add($itemQuit)
 $form.ContextMenuStrip = $menu

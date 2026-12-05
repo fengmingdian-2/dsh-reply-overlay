@@ -79,3 +79,4 @@ Windows PowerShell 5.1 读「无 BOM 的 UTF-8」会按系统 ANSI 解码，中�
 - 校验：`node ensure-bom.mjs --check`（返回非 0 表示有文件缺 BOM）
 - 修复：`node ensure-bom.mjs`
 - `npm pack` 前会自动跑 `prepack` 检查并补 BOM；复制/编辑脚本时不要用会丢 BOM 的工具
+- 右键「颜色」可改**背景色 / 文字色**（预设 + 自定义取色），自动保存
