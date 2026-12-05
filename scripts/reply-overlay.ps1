@@ -163,6 +163,7 @@ $script:DefaultConfig = [ordered]@{
   bgColor    = '#141414'
   fgColor    = '#ffffff'
   bossKey    = 'Ctrl+Alt+R'
+  throughKey = 'Ctrl+Alt+F'
   showTaskbar = $false
   historyLimit = 50
 }
@@ -223,9 +224,12 @@ namespace ReplyOverlay {
 
     const int WM_HOTKEY = 0x0312;
     const int BOSS_HOTKEY_ID = 0x6A01;
+    const int THROUGH_HOTKEY_ID = 0x6A02;
     bool bossRegistered;
+    bool throughRegistered;
 
     public event EventHandler BossPressed;
+    public event EventHandler ThroughPressed;
 
     public static void EnableDpiAware() { try { SetProcessDPIAware(); } catch { } }
 
@@ -246,14 +250,26 @@ namespace ReplyOverlay {
       return bossRegistered;
     }
 
+    public bool RegisterThroughHotkey(uint mods, uint vk) {
+      if (throughRegistered) { UnregisterHotKey(Handle, THROUGH_HOTKEY_ID); throughRegistered = false; }
+      if (vk == 0) return false;
+      throughRegistered = RegisterHotKey(Handle, THROUGH_HOTKEY_ID, mods, vk);
+      return throughRegistered;
+    }
+
     protected override void OnHandleDestroyed(EventArgs e) {
       if (bossRegistered) { UnregisterHotKey(Handle, BOSS_HOTKEY_ID); bossRegistered = false; }
+      if (throughRegistered) { UnregisterHotKey(Handle, THROUGH_HOTKEY_ID); throughRegistered = false; }
       base.OnHandleDestroyed(e);
     }
 
     protected override void WndProc(ref Message m) {
       if (m.Msg == WM_HOTKEY && m.WParam.ToInt32() == BOSS_HOTKEY_ID) {
         EventHandler h = BossPressed;
+        if (h != null) h(this, EventArgs.Empty);
+      }
+      if (m.Msg == WM_HOTKEY && m.WParam.ToInt32() == THROUGH_HOTKEY_ID) {
+        EventHandler h = ThroughPressed;
         if (h != null) h(this, EventArgs.Empty);
       }
       base.WndProc(ref m);
@@ -558,6 +574,13 @@ foreach ($k in @('Q','W','E','R','A','S','D','F','Z','X','C','V')) {
   $it.Add_Click({ param($s, $e) Set-BossKey ('Ctrl+Alt+' + [string]$s.Tag) })
   [void]$bossMenu.DropDownItems.Add($it)
 }
+$throughKeyMenu = New-Object System.Windows.Forms.ToolStripMenuItem '穿透键'
+foreach ($k in @('Q','W','E','R','A','S','D','F','Z','X','C','V')) {
+  $it = New-Object System.Windows.Forms.ToolStripMenuItem ("Ctrl+Alt+$k")
+  $it.Tag = $k
+  $it.Add_Click({ param($s, $e) Set-ThroughKey ('Ctrl+Alt+' + [string]$s.Tag) })
+  [void]$throughKeyMenu.DropDownItems.Add($it)
+}
 $itemThrough = New-Object System.Windows.Forms.ToolStripMenuItem '点击穿透（不挡鼠标）'
 $itemThrough.CheckOnClick = $true
 $itemThrough.Checked = [bool]$script:Config.clickThrough
@@ -603,7 +626,7 @@ $itemConfig = New-Object System.Windows.Forms.ToolStripMenuItem '打开配置文
 $itemConfig.Add_Click({ Start-Process notepad.exe $script:ConfigPath })
 $itemQuit = New-Object System.Windows.Forms.ToolStripMenuItem '退出'
 $itemQuit.Add_Click({ $form.Close() })
-foreach ($i in @($itemSession, $itemRefresh, $itemShowNote, $itemHideNote, $itemFollow, $itemClearHistory, $bossMenu, $itemThrough, $opacityMenu, $fontMenu, $colorMenu, $itemConfig)) { [void]$menu.Items.Add($i) }
+foreach ($i in @($itemSession, $itemRefresh, $itemShowNote, $itemHideNote, $itemFollow, $itemClearHistory, $bossMenu, $throughKeyMenu, $itemThrough, $opacityMenu, $fontMenu, $colorMenu, $itemConfig)) { [void]$menu.Items.Add($i) }
 [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
 [void]$menu.Items.Add($itemQuit)
 $form.ContextMenuStrip = $menu
@@ -617,6 +640,16 @@ function Set-BossKey([string]$text) {
   $mods = ConvertTo-HotkeyMods $text ([ref]$vk)
   $ok = $form.RegisterBossHotkey($mods, $vk)
   if ($ok) { Set-Status "老板键：$text" } else { Set-Status "老板键注册失败（可能被占用）：$text" }
+}
+
+function Set-ThroughKey([string]$text) {
+  $script:Config.throughKey = $text
+  Save-Config
+  $mods = [uint32]0
+  $vk = [uint32]0
+  $mods = ConvertTo-HotkeyMods $text ([ref]$vk)
+  $ok = $form.RegisterThroughHotkey($mods, $vk)
+  if (-not $ok) { Set-Status "穿透键注册失败（可能被占用）：$text" }
 }
 
 function Set-ClickThroughState([bool]$on) {
@@ -670,6 +703,11 @@ $form.Add_Shown({
   $bossMods = ConvertTo-HotkeyMods ([string]$script:Config.bossKey) ([ref]$bossVk)
   $okBoss = $form.RegisterBossHotkey($bossMods, $bossVk)
   if (-not $okBoss) { $form.Text = 'DSH 回复（老板键注册失败）' }
+  $throughMods = [uint32]0
+  $throughVk = [uint32]0
+  $throughMods = ConvertTo-HotkeyMods ([string]$script:Config.throughKey) ([ref]$throughVk)
+  $okThrough = $form.RegisterThroughHotkey($throughMods, $throughVk)
+  if (-not $okThrough) { $form.Text = 'DSH 回复（穿透键注册失败）' }
   Poll-Once
   $state.timer = New-Object System.Windows.Forms.Timer
   $state.timer.Interval = [int]$script:Config.pollMs
@@ -677,6 +715,7 @@ $form.Add_Shown({
   $state.timer.Start()
 })
 $form.add_BossPressed({ $form.Visible = -not $form.Visible })
+$form.add_ThroughPressed({ Set-ClickThroughState (-not [bool]$script:Config.clickThrough) })
 $form.Add_FormClosed({
   try { if ($state.timer) { $state.timer.Stop() } } catch { }
   try { $script:Tray.Visible = $false; $script:Tray.Dispose() } catch { }
