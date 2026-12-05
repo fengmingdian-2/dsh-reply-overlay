@@ -39,7 +39,7 @@ const DEFAULTS = {
   clickThrough: false,
   bgColor: '#141414',
   fgColor: '#ffffff',
-  bossKey: 'Ctrl+Alt+B',
+  bossKey: 'Ctrl+Alt+R',
   showTaskbar: false,
 }
 
