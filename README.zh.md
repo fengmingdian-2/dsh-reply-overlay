@@ -54,6 +54,9 @@ dsh plugin --profile web add "link:E:\DSharnsee\dsh-reply-overlay"
 MIT
 
 
+> **DSH 桌面版**：profile 是 `desktop`（Web/CLI 版是 `web`），安装时把 `--profile web` 换成 `--profile desktop`；
+> 桌面版默认关闭「浏览器访问」，需在 **设置 → 浏览器访问** 打开，否则插件无法通过本机 HTTP 接口工作（403）。
+
 ## 斜杠命令
 
 在 DSH 输入框输入 **`/overlay`** 回车 = **调出回复便签**（重新显示/重新拉起窗口，不会截任何东西）。
