@@ -100,4 +100,4 @@ Windows PowerShell 5.1 读「无 BOM 的 UTF-8」会按系统 ANSI 解码，中�
 - npm 一键安装：dsh plugin --profile web add dsh-reply-overlay（桌面版把 --profile web 换成 --profile desktop）
 - 仓库需托管在 GitHub 并添加 `dsh-plugin` topic 才会被市场扫描；本仓库同时在 Gitee 维护。
 - 兼容与权限：DSH 0.2.2+；仅 Windows 10/11（Windows PowerShell 5.1）；只访问 DSH 本机 HTTP 接口，不访问外部网络。
-- 提交 awesome 目录用的条目见 `dsh-plugin-submission/catalog/`（Gitee 仓库外置资料）。
+- 提交 awesome 目录用的条目资料单独维护（不随仓库分发）。
