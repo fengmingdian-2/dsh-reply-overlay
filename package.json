@@ -32,6 +32,7 @@
     "win32"
   ],
   "keywords": [
+    "dsh-plugin",
     "dsh",
     "deepseek-harness",
     "plugin",

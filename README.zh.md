@@ -92,3 +92,12 @@ Windows PowerShell 5.1 读「无 BOM 的 UTF-8」会按系统 ANSI 解码，中�
 - 修复：`node ensure-bom.mjs`
 - `npm pack` 前会自动跑 `prepack` 检查并补 BOM；复制/编辑脚本时不要用会丢 BOM 的工具
 - 右键「颜色」可改**背景色 / 文字色**（预设 + 自定义取色），自动保存
+
+## 收录 / Listing
+
+本项目授权 [DSH Plugin](https://dsh-plugin.org/) 收录本仓库，并在该站展示插件信息。
+
+- npm 一键安装：dsh plugin --profile web add dsh-reply-overlay（桌面版把 --profile web 换成 --profile desktop）
+- 仓库需托管在 GitHub 并添加 `dsh-plugin` topic 才会被市场扫描；本仓库同时在 Gitee 维护。
+- 兼容与权限：DSH 0.2.2+；仅 Windows 10/11（Windows PowerShell 5.1）；只访问 DSH 本机 HTTP 接口，不访问外部网络。
+- 提交 awesome 目录用的条目见 `dsh-plugin-submission/catalog/`（Gitee 仓库外置资料）。
