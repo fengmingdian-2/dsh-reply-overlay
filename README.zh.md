@@ -101,3 +101,5 @@ Windows PowerShell 5.1 读「无 BOM 的 UTF-8」会按系统 ANSI 解码，中�
 - 仓库需托管在 GitHub 并添加 `dsh-plugin` topic 才会被市场扫描；本仓库同时在 Gitee 维护。
 - 兼容与权限：DSH 0.2.2+；仅 Windows 10/11（Windows PowerShell 5.1）；只访问 DSH 本机 HTTP 接口，不访问外部网络。
 - 提交 awesome 目录用的条目资料单独维护（不随仓库分发）。
+
+> **Windows PowerShell 5.1 与 PSModulePath**：DSH 0.3+ 启动的子进程环境里可能带有 PowerShell 7 的 `PSModulePath`，会让 5.1 加载到不兼容模块（`Set-ExecutionPolicy` 等直接失败）。插件 spawn helper 时已清除 `PSModulePath`，两个 `.ps1` 开头也做了兜底；改动启动逻辑时请保留。
