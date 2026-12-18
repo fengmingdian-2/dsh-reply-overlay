@@ -120,13 +120,8 @@ export function apply(ctx, rowConfig) {
       return proc
     }
 
-    if (process.platform === 'win32') {
-      try {
-        helper = startHelper()
-      } catch (error) {
-        log(`overlay unavailable: ${String((error && error.message) || error)}`)
-      }
-    } else {
+    // 不自动启动便签：需要时用输入框命令 /overlay 手动调出。
+    if (process.platform !== 'win32') {
       log('overlay is Windows-only; no sticky note is shown')
     }
 
