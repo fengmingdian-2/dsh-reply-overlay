@@ -155,6 +155,8 @@ export function apply(ctx, rowConfig) {
     disposers.push(child.webServer.register({
       kind: 'exact',
       path: STATUS_ROUTE,
+      // DSH 0.3+ 默认要求浏览器认证；只读诊断路由按匿名放行（仅本机）。
+      auth: 'anonymous',
       handler: (_req, res) => {
         res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
         res.end(JSON.stringify({

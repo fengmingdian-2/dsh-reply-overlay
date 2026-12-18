@@ -26,7 +26,7 @@ dsh plugin --profile web add "git+https://gitee.com/fengmingdian/dsh-reply-overl
 或直接从 npm 安装（已发布到 npm registry）：
 
 ```
-dsh plugin --profile web add dsh-reply-overlay@0.2.4
+dsh plugin --profile web add dsh-reply-overlay@0.2.5
 ```
 
 > 桌面版把 `--profile web` 换成 `--profile desktop`；桌面版还需在设置里开启「浏览器访问」。
@@ -103,3 +103,5 @@ Windows PowerShell 5.1 读「无 BOM 的 UTF-8」会按系统 ANSI 解码，中�
 - 提交 awesome 目录用的条目资料单独维护（不随仓库分发）。
 
 > **Windows PowerShell 5.1 与 PSModulePath**：DSH 0.3+ 启动的子进程环境里可能带有 PowerShell 7 的 `PSModulePath`，会让 5.1 加载到不兼容模块（`Set-ExecutionPolicy` 等直接失败）。插件 spawn helper 时已清除 `PSModulePath`，两个 `.ps1` 开头也做了兜底；改动启动逻辑时请保留。
+
+> **DSH 0.3+ 路由认证**：`webServer.register` 的路由默认 `auth: required`，本机 helper 调用会被 401；插件的本地路由已标 `auth: 'anonymous'`（仍保留插件自己的 token 校验 / 只读诊断）。以后新增路由需同样处理。
