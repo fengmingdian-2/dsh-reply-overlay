@@ -97,6 +97,10 @@ export function apply(ctx, rowConfig) {
 
     const startHelper = () => {
       const origin = child.webServer.getOrigin()
+      // DSH 0.3+ 的启动环境带有 PowerShell 7 的 PSModulePath，Windows PowerShell 5.1
+      // 会因此加载到不兼容模块；清掉让 5.1 重建默认模块路径。
+      const helperEnv = { ...process.env, DSH_WEB_URL: origin }
+      delete helperEnv.PSModulePath
       const proc = spawn('powershell.exe', [
         '-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass',
         '-File', OVERLAY_SCRIPT,
@@ -105,7 +109,7 @@ export function apply(ctx, rowConfig) {
       ], {
         windowsHide: true,
         stdio: 'ignore',
-        env: { ...process.env, DSH_WEB_URL: origin },
+        env: helperEnv,
       })
       proc.on('error', (error) => log(`overlay spawn failed: ${String((error && error.message) || error)}`))
       proc.on('exit', (code) => {

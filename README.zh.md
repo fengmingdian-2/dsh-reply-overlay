@@ -26,7 +26,7 @@ dsh plugin --profile web add "git+https://gitee.com/fengmingdian/dsh-reply-overl
 或直接从 npm 安装（已发布到 npm registry）：
 
 ```
-dsh plugin --profile web add dsh-reply-overlay@0.2.3
+dsh plugin --profile web add dsh-reply-overlay@0.2.4
 ```
 
 > 桌面版把 `--profile web` 换成 `--profile desktop`；桌面版还需在设置里开启「浏览器访问」。

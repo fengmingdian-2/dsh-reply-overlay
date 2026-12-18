@@ -10,7 +10,10 @@ param(
   [switch]$Probe
 )
 $ErrorActionPreference = 'Stop'
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+# DSH 0.3+ 的启动环境可能带 PowerShell 7 的模块路径，Windows PowerShell 5.1 会因此加载错模块
+# （Set-ExecutionPolicy 等 cmdlet 解析失败）。这里固定回 5.1 默认模块路径，并给执行策略设置兜底。
+try { $env:PSModulePath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\Modules' } catch { }
+try { Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force -ErrorAction Stop } catch { }
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
